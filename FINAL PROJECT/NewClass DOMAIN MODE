@@ -1,0 +1,118 @@
+package javaapplication48;
+
+public class NewClass {
+
+    // Core Physics Constant: Resistivity sa Copper sa 20°C (Ohm-meters)
+    private static final double COPPER_RESISTIVITY = 1.68e-8;
+    private static final double SAFE_DROP_LIMIT = 3.0; // 3% standard limit
+
+    // Encapsulated AWG Reference Data (private)
+    private static final int[] AWG_LIST = {10, 12, 14, 16, 18};
+    private static final double[] AREA_MM2 = {5.26, 3.31, 2.08, 1.31, 0.823};
+
+    // Private Attributes (Encapsulation - dili direktang ma-access sa gawas)
+    private double sourceVoltage;
+    private double current;
+    private double oneWayLength;
+    private int awg;
+
+    // Constructor
+    public NewClass(double sourceVoltage, double current, double oneWayLength, int awg) {
+        setSourceVoltage(sourceVoltage);
+        setCurrent(current);
+        setOneWayLength(oneWayLength);
+        setAwg(awg);
+    }
+
+    public void setSourceVoltage(double sourceVoltage) {
+        if (sourceVoltage <= 0) {
+            throw new IllegalArgumentException("Ang Voltage kinahanglan mas dako sa 0.");
+        }
+        this.sourceVoltage = sourceVoltage;
+    }
+
+    public void setCurrent(double current) {
+        if (current <= 0) {
+            throw new IllegalArgumentException("Ang Current kinahanglan mas dako sa 0.");
+        }
+        this.current = current;
+    }
+
+    public void setOneWayLength(double oneWayLength) {
+        if (oneWayLength <= 0) {
+            throw new IllegalArgumentException("Ang Cable Length kinahanglan mas dako sa 0.");
+        }
+        this.oneWayLength = oneWayLength;
+    }
+
+    public void setAwg(int awg) {
+        if (getAreaInSquareMeters(awg) <= 0) {
+            throw new IllegalArgumentException("Invalid AWG! Pilia lang ang 10, 12, 14, 16, o 18.");
+        }
+        this.awg = awg;
+    }
+
+    public double getSourceVoltage() {
+        return sourceVoltage;
+    }
+
+    public double getCurrent() {
+        return current;
+    }
+
+    public double getOneWayLength() {
+        return oneWayLength;
+    }
+
+    public int getAwg() {
+        return awg;
+    }
+
+    public static int[] getAwgList() {
+        return AWG_LIST;
+    }
+
+    public static double[] getAreaListMM2() {
+        return AREA_MM2;
+    }
+
+    // --- CORE MATH & PHYSICS METHODS ---
+    // Conversion: AWG -> Cross-Sectional Area A (m^2)
+    public static double getAreaInSquareMeters(int targetAwg) {
+        for (int i = 0; i < AWG_LIST.length; i++) {
+            if (AWG_LIST[i] == targetAwg) {
+                return AREA_MM2[i] * 1e-6; // mm^2 to m^2
+            }
+        }
+        return -1;
+    }
+
+    // 1. Resistivity Formula: R = ρ * (2L / A)
+    public double calculateResistance() {
+        double areaM2 = getAreaInSquareMeters(this.awg);
+        double totalLength = 2.0 * this.oneWayLength; // 2-way (padulong ug pabalik)
+        return COPPER_RESISTIVITY * (totalLength / areaM2);
+    }
+
+    // 2. Ohm's Law para sa Voltage Drop: Vd = I * R
+    public double calculateVoltageDrop() {
+        return this.current * calculateResistance();
+    }
+
+    // 3. Percentage Voltage Drop: %Vd = (Vd / Vs) * 100
+    public double calculatePercentDrop() {
+        return (calculateVoltageDrop() / this.sourceVoltage) * 100.0;
+    }
+
+    // 4. Safety Check: <= 3% Drop
+    public boolean isSafe() {
+        return calculatePercentDrop() <= SAFE_DROP_LIMIT;
+    }
+
+    // 5. Derived Formula para sa Max Safe One-Way Distance: L_max = (V_allowed * A) / (2 * I * ρ)
+    public static double calculateMaxSafeDistance(double voltage, double amp, int targetAwg) {
+        double areaM2 = getAreaInSquareMeters(targetAwg);
+        double maxAllowedDrop = voltage * (SAFE_DROP_LIMIT / 100.0);
+        return (maxAllowedDrop * areaM2) / (2.0 * amp * COPPER_RESISTIVITY);
+    }
+}
